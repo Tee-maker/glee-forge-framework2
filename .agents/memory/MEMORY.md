@@ -1,0 +1,1 @@
+- [GeoCrimeIQ project](geocrimeiq.md) — GIS+ML crime platform; react-leaflet v4 works with React 19 despite peer warnings; hotspot/ML logic is pure Node.js, not Python.

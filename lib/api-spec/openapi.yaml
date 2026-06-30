@@ -3,13 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: GeoCrimeIQ API – GIS and ML crime analysis platform
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: incidents
+    description: Crime incident management
+  - name: hotspots
+    description: Crime hotspot analysis
+  - name: analytics
+    description: Dashboard analytics and statistics
+  - name: predictions
+    description: ML crime predictions
+  - name: patrols
+    description: Patrol zone recommendations
+
 paths:
   /healthz:
     get:
@@ -24,6 +35,327 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /incidents:
+    get:
+      operationId: listIncidents
+      tags: [incidents]
+      summary: List crime incidents
+      parameters:
+        - name: crimeType
+          in: query
+          schema:
+            type: string
+        - name: district
+          in: query
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+        - name: severity
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of crime incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+    post:
+      operationId: createIncident
+      tags: [incidents]
+      summary: Report a new crime incident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentInput"
+      responses:
+        "201":
+          description: Incident created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+
+  /incidents/{id}:
+    get:
+      operationId: getIncident
+      tags: [incidents]
+      summary: Get a single incident
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Incident details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateIncident
+      tags: [incidents]
+      summary: Update an incident
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IncidentUpdate"
+      responses:
+        "200":
+          description: Updated incident
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Incident"
+    delete:
+      operationId: deleteIncident
+      tags: [incidents]
+      summary: Delete an incident
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /hotspots:
+    get:
+      operationId: getHotspots
+      tags: [hotspots]
+      summary: Get current crime hotspots
+      parameters:
+        - name: crimeType
+          in: query
+          schema:
+            type: string
+        - name: riskLevel
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of hotspot zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hotspot"
+
+  /hotspots/heatmap:
+    get:
+      operationId: getHeatmapData
+      tags: [hotspots]
+      summary: Get heatmap point data for Leaflet
+      parameters:
+        - name: crimeType
+          in: query
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Heatmap intensity points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HeatmapPoint"
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Dashboard summary statistics
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/trends:
+    get:
+      operationId: getCrimeTrends
+      tags: [analytics]
+      summary: Crime count trends by month
+      parameters:
+        - name: crimeType
+          in: query
+          schema:
+            type: string
+        - name: months
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Monthly trend data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrendPoint"
+
+  /analytics/by-type:
+    get:
+      operationId: getCrimesByType
+      tags: [analytics]
+      summary: Crime breakdown by type
+      responses:
+        "200":
+          description: Crime counts per type
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrimeTypeCount"
+
+  /analytics/by-district:
+    get:
+      operationId: getCrimesByDistrict
+      tags: [analytics]
+      summary: Crime breakdown by district
+      responses:
+        "200":
+          description: Crime counts per district
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DistrictCount"
+
+  /analytics/recent:
+    get:
+      operationId: getRecentActivity
+      tags: [analytics]
+      summary: Recent crime activity feed
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Recent incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+
+  /predictions/forecast:
+    get:
+      operationId: getCrimeForecast
+      tags: [predictions]
+      summary: ML crime forecast for next 30 days
+      parameters:
+        - name: district
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Crime risk forecasts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ForecastPoint"
+
+  /predictions/risk-zones:
+    get:
+      operationId: getRiskZones
+      tags: [predictions]
+      summary: Predicted high-risk zones (Random Forest output)
+      responses:
+        "200":
+          description: Risk zone predictions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiskZone"
+
+  /predictions/model-metrics:
+    get:
+      operationId: getModelMetrics
+      tags: [predictions]
+      summary: ML model performance metrics
+      responses:
+        "200":
+          description: Model evaluation metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelMetrics"
+
+  /patrols:
+    get:
+      operationId: getPatrolRecommendations
+      tags: [patrols]
+      summary: Get patrol zone recommendations
+      responses:
+        "200":
+          description: Recommended patrol zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PatrolZone"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +366,245 @@ components:
       required:
         - status
 
+    Incident:
+      type: object
+      required: [id, crimeType, latitude, longitude, district, severity, status, occurredAt, createdAt]
+      properties:
+        id:
+          type: integer
+        crimeType:
+          type: string
+          enum: [robbery, theft, burglary, assault]
+        description:
+          type: ["string", "null"]
+        latitude:
+          type: number
+        longitude:
+          type: number
+        district:
+          type: string
+        location:
+          type: ["string", "null"]
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        status:
+          type: string
+          enum: [reported, investigating, resolved, closed]
+        occurredAt:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    IncidentInput:
+      type: object
+      required: [crimeType, latitude, longitude, district, severity, occurredAt]
+      properties:
+        crimeType:
+          type: string
+          enum: [robbery, theft, burglary, assault]
+        description:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        district:
+          type: string
+        location:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        status:
+          type: string
+          enum: [reported, investigating, resolved, closed]
+        occurredAt:
+          type: string
+
+    IncidentUpdate:
+      type: object
+      properties:
+        crimeType:
+          type: string
+          enum: [robbery, theft, burglary, assault]
+        description:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        status:
+          type: string
+          enum: [reported, investigating, resolved, closed]
+
+    Hotspot:
+      type: object
+      required: [id, centroidLat, centroidLng, radius, riskLevel, incidentCount, crimeTypes, district]
+      properties:
+        id:
+          type: integer
+        centroidLat:
+          type: number
+        centroidLng:
+          type: number
+        radius:
+          type: number
+        riskLevel:
+          type: string
+          enum: [low, medium, high, critical]
+        incidentCount:
+          type: integer
+        crimeTypes:
+          type: array
+          items:
+            type: string
+        district:
+          type: string
+        label:
+          type: ["string", "null"]
+
+    HeatmapPoint:
+      type: object
+      required: [lat, lng, intensity]
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        intensity:
+          type: number
+
+    AnalyticsSummary:
+      type: object
+      required: [totalIncidents, activeHotspots, resolvedCases, avgResponseTime, changeFromLastMonth, hotspotCount, highRiskZones, predictionAccuracy]
+      properties:
+        totalIncidents:
+          type: integer
+        activeHotspots:
+          type: integer
+        resolvedCases:
+          type: integer
+        avgResponseTime:
+          type: number
+        changeFromLastMonth:
+          type: number
+        hotspotCount:
+          type: integer
+        highRiskZones:
+          type: integer
+        predictionAccuracy:
+          type: number
+
+    TrendPoint:
+      type: object
+      required: [month, year, count, crimeType]
+      properties:
+        month:
+          type: integer
+        year:
+          type: integer
+        count:
+          type: integer
+        crimeType:
+          type: string
+
+    CrimeTypeCount:
+      type: object
+      required: [crimeType, count, percentage]
+      properties:
+        crimeType:
+          type: string
+        count:
+          type: integer
+        percentage:
+          type: number
+
+    DistrictCount:
+      type: object
+      required: [district, count, riskScore]
+      properties:
+        district:
+          type: string
+        count:
+          type: integer
+        riskScore:
+          type: number
+
+    ForecastPoint:
+      type: object
+      required: [date, predictedCount, confidence, crimeType]
+      properties:
+        date:
+          type: string
+        predictedCount:
+          type: number
+        confidence:
+          type: number
+        crimeType:
+          type: string
+
+    RiskZone:
+      type: object
+      required: [id, latitude, longitude, riskScore, crimeType, district, predictedIncidents]
+      properties:
+        id:
+          type: integer
+        latitude:
+          type: number
+        longitude:
+          type: number
+        riskScore:
+          type: number
+        crimeType:
+          type: string
+        district:
+          type: string
+        predictedIncidents:
+          type: integer
+
+    ModelMetrics:
+      type: object
+      required: [accuracy, precision, recall, f1Score, pai, modelType, lastTrained, trainingSize]
+      properties:
+        accuracy:
+          type: number
+        precision:
+          type: number
+        recall:
+          type: number
+        f1Score:
+          type: number
+        pai:
+          type: number
+        modelType:
+          type: string
+        lastTrained:
+          type: string
+        trainingSize:
+          type: integer
+
+    PatrolZone:
+      type: object
+      required: [id, latitude, longitude, priority, district, reasoning, assignedUnits, coverageRadius]
+      properties:
+        id:
+          type: integer
+        latitude:
+          type: number
+        longitude:
+          type: number
+        priority:
+          type: string
+          enum: [low, medium, high, critical]
+        district:
+          type: string
+        reasoning:
+          type: string
+        assignedUnits:
+          type: integer
+        coverageRadius:
+          type: number
+        timeSlot:
+          type: ["string", "null"]
