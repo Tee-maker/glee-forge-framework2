@@ -245,6 +245,87 @@ export interface PatrolZone {
   timeSlot?: string | null;
 }
 
+export interface ProvinceOverview {
+  incidents24h: number;
+  incidents24hChange: number;
+  highRiskDistricts: number;
+  totalDistricts: number;
+  activeMlModels: number;
+  leadModel: string;
+  bestF1: number;
+  bestF1Change: number;
+  systemStatus: string;
+}
+
+export interface WeeklyTrendPoint {
+  day: string;
+  violent: number;
+  property: number;
+  vehicle: number;
+  order: number;
+}
+
+export type ModelRegistryEntryStatus = typeof ModelRegistryEntryStatus[keyof typeof ModelRegistryEntryStatus];
+
+
+export const ModelRegistryEntryStatus = {
+  active: 'active',
+  candidate: 'candidate',
+  deprecated: 'deprecated',
+} as const;
+
+export interface ModelRegistryEntry {
+  name: string;
+  version: string;
+  f1Score: number;
+  pai: number;
+  status: ModelRegistryEntryStatus;
+  precision?: number;
+  recall?: number;
+  stability?: number;
+}
+
+export interface Report {
+  id: string;
+  title: string;
+  type: string;
+  format: string;
+  sizeKb: number;
+  /** @nullable */
+  district?: string | null;
+  createdAt: string;
+}
+
+export interface ReportRequest {
+  type: string;
+  district?: string;
+}
+
+export type PlatformUserStatus = typeof PlatformUserStatus[keyof typeof PlatformUserStatus];
+
+
+export const PlatformUserStatus = {
+  active: 'active',
+  suspended: 'suspended',
+} as const;
+
+export interface PlatformUser {
+  id: string;
+  name: string;
+  role: string;
+  station: string;
+  status: PlatformUserStatus;
+  lastActiveMinutes: number;
+}
+
+export interface AuditEntry {
+  id: string;
+  action: string;
+  actor: string;
+  target: string;
+  timestamp: string;
+}
+
 export type ListIncidentsParams = {
 crimeType?: string;
 district?: string;

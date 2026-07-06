@@ -30,8 +30,8 @@ export default function MapPage() {
   const [showIncidents, setShowIncidents] = useState(true);
   const [crimeType, setCrimeType] = useState<string | undefined>(undefined);
   
-  const { data: incidents } = useListIncidents({ crimeType: crimeType === 'all' ? undefined : crimeType }, { query: { enabled: true } });
-  const { data: hotspots } = useGetHotspots({ crimeType: crimeType === 'all' ? undefined : crimeType }, { query: { enabled: true } });
+  const { data: incidents } = useListIncidents({ crimeType: crimeType === 'all' ? undefined : crimeType });
+  const { data: hotspots } = useGetHotspots({ crimeType: crimeType === 'all' ? undefined : crimeType });
 
   const getSeverityColor = (sev: string) => {
     switch(sev) {

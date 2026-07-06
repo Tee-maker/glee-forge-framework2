@@ -1,30 +1,36 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Map, Activity, BarChart3, List, ShieldAlert } from "lucide-react";
+import { LayoutDashboard, Map, Brain, Crosshair, FileText, Shield } from "lucide-react";
 
 const navItems = [
-  { href: "/", label: "Crime Map", icon: Map },
-  { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
-  { href: "/predictions", label: "Predictions", icon: Activity },
-  { href: "/incidents", label: "Incidents", icon: List },
-  { href: "/patrols", label: "Patrols", icon: ShieldAlert },
+  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/map", label: "Crime Map", icon: Map },
+  { href: "/predictions", label: "Predictions", icon: Brain },
+  { href: "/patrols", label: "Patrol Recommender", icon: Crosshair },
+  { href: "/reports", label: "Reports", icon: FileText },
+  { href: "/admin", label: "Admin & Audit", icon: Shield },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground dark">
+    <div className="flex h-screen overflow-hidden dark grid-bg" style={{ background: "hsl(222 47% 5%)", color: "hsl(210 40% 95%)" }}>
       {/* Sidebar */}
-      <div className="w-64 border-r border-border bg-card flex flex-col">
-        <div className="p-6">
-          <h1 className="text-xl font-bold tracking-tight flex items-center gap-2 text-primary">
-            <ShieldAlert className="w-6 h-6" />
-            GeoCrimeIQ
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1 uppercase tracking-wider">Harare ZRP Command</p>
+      <div className="w-52 flex flex-col shrink-0" style={{ background: "hsl(222 47% 4%)", borderRight: "1px solid hsl(188 100% 42% / 0.1)" }}>
+        {/* Logo */}
+        <div className="px-5 pt-5 pb-4" style={{ borderBottom: "1px solid hsl(188 100% 42% / 0.1)" }}>
+          <div className="flex items-center gap-2 mb-1">
+            <div className="w-6 h-6 rounded-sm flex items-center justify-center" style={{ background: "hsl(188 100% 42%)" }}>
+              <Shield className="w-3.5 h-3.5" style={{ color: "hsl(222 47% 5%)" }} />
+            </div>
+            <span className="font-bold text-sm tracking-wide" style={{ color: "hsl(188 100% 52%)" }}>GEOCRIMEIQ</span>
+          </div>
+          <p className="section-label" style={{ paddingLeft: "32px" }}>ZRP · HARARE METRO</p>
         </div>
-        <nav className="flex-1 px-4 space-y-2">
+
+        {/* Nav */}
+        <nav className="flex-1 py-3 px-2 space-y-0.5">
           {navItems.map((item) => {
             const isActive = location === item.href;
             const Icon = item.icon;
@@ -32,26 +38,34 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors ${
-                  isActive
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                }`}
+                className="flex items-center gap-3 px-3 py-2 transition-colors rounded-sm"
+                style={{
+                  background: isActive ? "hsl(188 100% 42% / 0.12)" : "transparent",
+                  color: isActive ? "hsl(188 100% 52%)" : "hsl(210 25% 55%)",
+                  borderLeft: isActive ? "2px solid hsl(188 100% 42%)" : "2px solid transparent",
+                  fontSize: "0.8rem",
+                  fontWeight: isActive ? 500 : 400,
+                }}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 {item.label}
               </Link>
             );
           })}
         </nav>
-        <div className="p-4 border-t border-border">
-          <div className="text-xs text-muted-foreground">
-            System Status: <span className="text-green-500 font-medium">Online</span>
+
+        {/* Footer */}
+        <div className="px-4 py-3" style={{ borderTop: "1px solid hsl(188 100% 42% / 0.1)" }}>
+          <div className="flex items-center gap-1.5 mb-0.5">
+            <div className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(142 71% 45%)" }} />
+            <span style={{ fontSize: "0.65rem", color: "hsl(142 71% 55%)", letterSpacing: "0.05em" }}>LSTM v2.6</span>
           </div>
+          <p style={{ fontSize: "0.6rem", color: "hsl(210 25% 40%)", paddingLeft: "14px" }}>refreshed 06:00 UTC</p>
         </div>
       </div>
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col h-full relative overflow-hidden">
+
+      {/* Main */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden">
         {children}
       </main>
     </div>

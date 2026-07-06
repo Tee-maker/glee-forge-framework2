@@ -11,11 +11,11 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { Activity, ShieldAlert, CheckCircle, Crosshair } from "lucide-react";
 
 export default function DashboardPage() {
-  const { data: summary, isLoading: loadingSummary } = useGetAnalyticsSummary({ query: { enabled: true } });
-  const { data: trends, isLoading: loadingTrends } = useGetCrimeTrends({ months: 6 }, { query: { enabled: true } });
-  const { data: byType, isLoading: loadingByType } = useGetCrimesByType({ query: { enabled: true } });
-  const { data: byDistrict, isLoading: loadingByDistrict } = useGetCrimesByDistrict({ query: { enabled: true } });
-  const { data: recent, isLoading: loadingRecent } = useGetRecentActivity({ limit: 5 }, { query: { enabled: true } });
+  const { data: summary, isLoading: loadingSummary } = useGetAnalyticsSummary();
+  const { data: trends, isLoading: loadingTrends } = useGetCrimeTrends({ months: 6 });
+  const { data: byType, isLoading: loadingByType } = useGetCrimesByType();
+  const { data: byDistrict, isLoading: loadingByDistrict } = useGetCrimesByDistrict();
+  const { data: recent, isLoading: loadingRecent } = useGetRecentActivity({ limit: 5 });
 
   const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 

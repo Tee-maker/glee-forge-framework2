@@ -25,8 +25,7 @@ export default function IncidentsPage() {
   const queryClient = useQueryClient();
 
   const { data: incidents, isLoading } = useListIncidents(
-    { district: district === 'all' ? undefined : district, severity: severity === 'all' ? undefined : severity }, 
-    { query: { enabled: true } }
+    { district: district === 'all' ? undefined : district, severity: severity === 'all' ? undefined : severity }
   );
 
   const createIncident = useCreateIncident({

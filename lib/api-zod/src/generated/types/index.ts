@@ -7,6 +7,7 @@
  */
 
 export * from './analyticsSummary';
+export * from './auditEntry';
 export * from './crimeTypeCount';
 export * from './districtCount';
 export * from './forecastPoint';
@@ -33,7 +34,15 @@ export * from './incidentUpdateSeverity';
 export * from './incidentUpdateStatus';
 export * from './listIncidentsParams';
 export * from './modelMetrics';
+export * from './modelRegistryEntry';
+export * from './modelRegistryEntryStatus';
 export * from './patrolZone';
 export * from './patrolZonePriority';
+export * from './platformUser';
+export * from './platformUserStatus';
+export * from './provinceOverview';
+export * from './report';
+export * from './reportRequest';
 export * from './riskZone';
 export * from './trendPoint';
+export * from './weeklyTrendPoint';

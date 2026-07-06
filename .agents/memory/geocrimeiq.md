@@ -29,3 +29,13 @@ No Python process, no scikit-learn, no PyTorch. ML features (hotspot clustering,
 ## DB enums
 
 Three PostgreSQL native enums: `crime_type`, `severity`, `incident_status`. Adding new values requires Drizzle migration (alter enum), not just schema push.
+
+## Orval-generated hook call signatures
+
+All no-param hooks (no path/query params) take a single optional `options?` arg:
+`useGetProvinceOverview()` not `useGetProvinceOverview({}, { query: ... })`.
+Hooks with params take `(params?, options?)`. Passing `{ enabled: true }` as the query option causes TS2741 because `queryKey` is required in TanStack Query v5 — just omit `{ query: { enabled: true } }` entirely (enabled:true is the default).
+
+**Why:** Orval generates different signatures based on whether the OpenAPI endpoint has parameters. The generated type for `query` is `UseQueryOptions` which in TanStack Query v5 makes `queryKey` required.
+
+**How to apply:** After codegen, always call hooks with no extra args unless you need `enabled: false` or custom `queryKey`.

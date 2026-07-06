@@ -356,6 +356,111 @@ paths:
                 items:
                   $ref: "#/components/schemas/PatrolZone"
 
+  /analytics/overview:
+    get:
+      operationId: getProvinceOverview
+      tags: [analytics]
+      summary: Provincial overview – 24h snapshot for command centre
+      responses:
+        "200":
+          description: Province overview stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProvinceOverview"
+
+  /analytics/weekly-trend:
+    get:
+      operationId: getWeeklyTrend
+      tags: [analytics]
+      summary: Rolling 7-day incident trend by crime category
+      responses:
+        "200":
+          description: Weekly trend by category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeeklyTrendPoint"
+
+  /predictions/model-registry:
+    get:
+      operationId: getModelRegistry
+      tags: [predictions]
+      summary: Model registry with version, F1, PAI and status
+      responses:
+        "200":
+          description: Model registry entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModelRegistryEntry"
+
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List auto-generated reports and briefings
+      responses:
+        "200":
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+    post:
+      operationId: generateReport
+      tags: [reports]
+      summary: Generate a new report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+      responses:
+        "201":
+          description: Generated report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags: [admin]
+      summary: List platform users and roles
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlatformUser"
+
+  /admin/audit-log:
+    get:
+      operationId: getAuditLog
+      tags: [admin]
+      summary: Get immutable audit log entries
+      responses:
+        "200":
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -608,3 +713,124 @@ components:
           type: number
         timeSlot:
           type: ["string", "null"]
+
+    ProvinceOverview:
+      type: object
+      required: [incidents24h, incidents24hChange, highRiskDistricts, totalDistricts, activeMlModels, leadModel, bestF1, bestF1Change, systemStatus]
+      properties:
+        incidents24h:
+          type: integer
+        incidents24hChange:
+          type: number
+        highRiskDistricts:
+          type: integer
+        totalDistricts:
+          type: integer
+        activeMlModels:
+          type: integer
+        leadModel:
+          type: string
+        bestF1:
+          type: number
+        bestF1Change:
+          type: number
+        systemStatus:
+          type: string
+
+    WeeklyTrendPoint:
+      type: object
+      required: [day, violent, property, vehicle, order]
+      properties:
+        day:
+          type: string
+        violent:
+          type: integer
+        property:
+          type: integer
+        vehicle:
+          type: integer
+        order:
+          type: integer
+
+    ModelRegistryEntry:
+      type: object
+      required: [name, version, f1Score, pai, status]
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+        f1Score:
+          type: number
+        pai:
+          type: number
+        status:
+          type: string
+          enum: [active, candidate, deprecated]
+        precision:
+          type: number
+        recall:
+          type: number
+        stability:
+          type: number
+
+    Report:
+      type: object
+      required: [id, title, type, format, sizeKb, createdAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+        format:
+          type: string
+        sizeKb:
+          type: integer
+        district:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    ReportRequest:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+        district:
+          type: string
+
+    PlatformUser:
+      type: object
+      required: [id, name, role, station, status, lastActiveMinutes]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        station:
+          type: string
+        status:
+          type: string
+          enum: [active, suspended]
+        lastActiveMinutes:
+          type: integer
+
+    AuditEntry:
+      type: object
+      required: [id, action, actor, target, timestamp]
+      properties:
+        id:
+          type: string
+        action:
+          type: string
+        actor:
+          type: string
+        target:
+          type: string
+        timestamp:
+          type: string

@@ -321,3 +321,109 @@ export const GetPatrolRecommendationsResponseItem = zod.object({
 export const GetPatrolRecommendationsResponse = zod.array(GetPatrolRecommendationsResponseItem)
 
 
+/**
+ * @summary Provincial overview – 24h snapshot for command centre
+ */
+export const GetProvinceOverviewResponse = zod.object({
+  "incidents24h": zod.number(),
+  "incidents24hChange": zod.number(),
+  "highRiskDistricts": zod.number(),
+  "totalDistricts": zod.number(),
+  "activeMlModels": zod.number(),
+  "leadModel": zod.string(),
+  "bestF1": zod.number(),
+  "bestF1Change": zod.number(),
+  "systemStatus": zod.string()
+})
+
+
+/**
+ * @summary Rolling 7-day incident trend by crime category
+ */
+export const GetWeeklyTrendResponseItem = zod.object({
+  "day": zod.string(),
+  "violent": zod.number(),
+  "property": zod.number(),
+  "vehicle": zod.number(),
+  "order": zod.number()
+})
+export const GetWeeklyTrendResponse = zod.array(GetWeeklyTrendResponseItem)
+
+
+/**
+ * @summary Model registry with version, F1, PAI and status
+ */
+export const GetModelRegistryResponseItem = zod.object({
+  "name": zod.string(),
+  "version": zod.string(),
+  "f1Score": zod.number(),
+  "pai": zod.number(),
+  "status": zod.enum(['active', 'candidate', 'deprecated']),
+  "precision": zod.number().optional(),
+  "recall": zod.number().optional(),
+  "stability": zod.number().optional()
+})
+export const GetModelRegistryResponse = zod.array(GetModelRegistryResponseItem)
+
+
+/**
+ * @summary List auto-generated reports and briefings
+ */
+export const ListReportsResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "type": zod.string(),
+  "format": zod.string(),
+  "sizeKb": zod.number(),
+  "district": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListReportsResponse = zod.array(ListReportsResponseItem)
+
+
+/**
+ * @summary Generate a new report
+ */
+export const GenerateReportBody = zod.object({
+  "type": zod.string(),
+  "district": zod.string().optional()
+})
+
+export const GenerateReportResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "type": zod.string(),
+  "format": zod.string(),
+  "sizeKb": zod.number(),
+  "district": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary List platform users and roles
+ */
+export const ListUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "role": zod.string(),
+  "station": zod.string(),
+  "status": zod.enum(['active', 'suspended']),
+  "lastActiveMinutes": zod.number()
+})
+export const ListUsersResponse = zod.array(ListUsersResponseItem)
+
+
+/**
+ * @summary Get immutable audit log entries
+ */
+export const GetAuditLogResponseItem = zod.object({
+  "id": zod.string(),
+  "action": zod.string(),
+  "actor": zod.string(),
+  "target": zod.string(),
+  "timestamp": zod.string()
+})
+export const GetAuditLogResponse = zod.array(GetAuditLogResponseItem)
+
+

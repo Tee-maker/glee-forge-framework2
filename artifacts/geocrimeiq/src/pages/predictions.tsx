@@ -1,156 +1,207 @@
 import React, { useState } from "react";
-import { 
-  useGetCrimeForecast, 
+import {
   useGetModelMetrics,
-  useGetRiskZones
+  useGetModelRegistry,
+  useGetCrimesByDistrict,
 } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, ComposedChart } from "recharts";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Brain, Cpu, Layers, ActivitySquare, AlertTriangle } from "lucide-react";
-import { MapContainer, TileLayer, Circle, Popup } from "react-leaflet";
-import 'leaflet/dist/leaflet.css';
+import {
+  Treemap, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  CartesianGrid, Cell, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Legend
+} from "recharts";
+
+const DISTRICT_COLORS: Record<string, string> = {
+  "Mbare":          "#c2410c",
+  "Harare CBD":     "#ea580c",
+  "Chitungwiza":    "#d97706",
+  "Highfield":      "#ca8a04",
+  "Glen Norah":     "#b45309",
+  "Budiriro":       "#92400e",
+  "Kuwadzana":      "#0e7490",
+  "Warren Park":    "#0f766e",
+  "Mabvuku":        "#155e75",
+  "Rugare":         "#1e3a5f",
+  "Avondale":       "#1e3a4a",
+  "Msasa":          "#164e63",
+  "Newlands":       "#0c4a6e",
+  "Mount Pleasant": "#0a3a5c",
+  "Borrowdale":     "#0a2a4a",
+};
+
+const BENCHMARK_DATA = [
+  { model: "KDE",           precision: 44, f1: 47, recall: 51 },
+  { model: "Random Forest", precision: 74, f1: 71, recall: 68 },
+  { model: "K-Means",       precision: 63, f1: 60, recall: 57 },
+  { model: "Neural Network",precision: 76, f1: 74, recall: 72 },
+  { model: "LSTM",          precision: 81, f1: 78, recall: 76 },
+];
+
+const CustomTreemapContent = (props: any) => {
+  const { x, y, width, height, name } = props;
+  const color = DISTRICT_COLORS[name] ?? "#1e3a5f";
+  if (width < 20 || height < 20) return null;
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} fill={color} stroke="hsl(222 47% 5%)" strokeWidth={2} />
+      {width > 50 && height > 28 && (
+        <text x={x + width / 2} y={y + height / 2} textAnchor="middle" dominantBaseline="middle"
+          fill="rgba(255,255,255,0.85)" fontSize={Math.min(11, width / 7)} fontWeight={500}>
+          {name}
+        </text>
+      )}
+    </g>
+  );
+};
+
+const LEGEND_DOTS = [
+  { label: "PROPERTY", color: "#06b6d4" },
+  { label: "VIOLENT", color: "#ef4444" },
+  { label: "VEHICLE", color: "#f59e0b" },
+  { label: "PUBLIC-ORDER", color: "#a78bfa" },
+];
 
 export default function PredictionsPage() {
-  const [district, setDistrict] = useState("Harare Central");
-  
-  const { data: metrics, isLoading: loadingMetrics } = useGetModelMetrics({ query: { enabled: true } });
-  const { data: forecast, isLoading: loadingForecast } = useGetCrimeForecast({ district }, { query: { enabled: !!district } });
-  const { data: riskZones, isLoading: loadingZones } = useGetRiskZones({ query: { enabled: true } });
+  const [timeFilter, setTimeFilter] = useState<"24h" | "7d" | "30d">("24h");
+  const { data: metrics } = useGetModelMetrics();
+  const { data: registry } = useGetModelRegistry();
+  const { data: districts } = useGetCrimesByDistrict();
 
-  // Add fake confidence interval bands
-  const chartData = forecast?.map(f => ({
-    ...f,
-    upperBound: f.predictedCount + f.predictedCount * (1 - f.confidence),
-    lowerBound: Math.max(0, f.predictedCount - f.predictedCount * (1 - f.confidence))
-  })) || [];
+  const treemapData = (districts ?? []).map((d) => ({ name: d.district, size: d.count }));
+
+  const radarData = metrics
+    ? [
+        { metric: "Precision", lstm: Math.round(metrics.precision * 100), kde: 44 },
+        { metric: "Recall",    lstm: Math.round(metrics.recall * 100),    kde: 51 },
+        { metric: "F1",        lstm: Math.round(metrics.f1Score * 100),   kde: 47 },
+        { metric: "PAI",       lstm: Math.round(metrics.pai * 20),        kde: 38 },
+        { metric: "Stability", lstm: 88,                                   kde: 90 },
+      ]
+    : [];
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-background">
-      <div className="mb-8 flex items-end justify-between">
+    <div className="flex-1 overflow-auto grid-bg" style={{ background: "hsl(222 47% 5%)" }}>
+      {/* Header */}
+      <div className="px-6 pt-5 pb-4 flex items-start justify-between" style={{ borderBottom: "1px solid hsl(188 100% 42% / 0.1)" }}>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight mb-2">Predictive Intelligence</h1>
-          <p className="text-muted-foreground text-sm">Machine learning models for threat forecasting</p>
+          <p className="section-label mb-1">ROLLING TEMPORAL CROSS-VALIDATION</p>
+          <h1 className="text-xl font-bold tracking-tight">Predictive Forecasts</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-chart-1/10 border border-chart-1/20">
-            <Brain className="w-4 h-4 text-chart-1" />
-            <span className="text-xs font-medium text-chart-1">Model: {metrics?.modelType || "Ensemble AI"}</span>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/20">
-            <ActivitySquare className="w-4 h-4 text-green-500" />
-            <span className="text-xs font-medium text-green-500">Live</span>
-          </div>
+        <div className="flex items-center gap-1 p-1 rounded-sm" style={{ background: "hsl(222 40% 10%)", border: "1px solid hsl(188 100% 42% / 0.15)" }}>
+          {(["24h", "7d", "30d"] as const).map((t) => (
+            <button key={t} onClick={() => setTimeFilter(t)}
+              className="px-3 py-1 rounded-sm text-xs font-medium transition-colors"
+              style={{ background: timeFilter === t ? "hsl(188 100% 42%)" : "transparent", color: timeFilter === t ? "hsl(222 47% 5%)" : "hsl(210 25% 55%)" }}>
+              {t}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-6">
-        <Card className="md:col-span-1 bg-card/50 border-border flex flex-col justify-center">
-          <CardContent className="pt-6 text-center">
-            <div className="text-4xl font-bold text-primary mb-2">{(metrics?.accuracy || 0) * 100}%</div>
-            <p className="text-sm font-medium text-muted-foreground">Overall Accuracy</p>
-          </CardContent>
-        </Card>
-        <Card className="md:col-span-4 bg-card/50 border-border">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Model Performance Metrics</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="p-6 space-y-5">
+        {/* Top: Risk surface + Radar */}
+        <div className="grid grid-cols-5 gap-4">
+          <div className="cmd-card col-span-3 p-4">
+            <div className="flex items-center justify-between mb-3">
               <div>
-                <div className="text-2xl font-semibold mb-1">{metrics?.precision.toFixed(2)}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1"><Cpu className="w-3 h-3"/> Precision</div>
+                <p className="section-label">Risk surface · {timeFilter}</p>
+                <p className="text-xs" style={{ color: "hsl(210 25% 55%)" }}>LSTM v2.6 · HUMAN-IN-THE-LOOP</p>
               </div>
-              <div>
-                <div className="text-2xl font-semibold mb-1">{metrics?.recall.toFixed(2)}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1"><Layers className="w-3 h-3"/> Recall</div>
-              </div>
-              <div>
-                <div className="text-2xl font-semibold mb-1">{metrics?.f1Score.toFixed(2)}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1"><ActivitySquare className="w-3 h-3"/> F1 Score</div>
-              </div>
-              <div>
-                <div className="text-2xl font-semibold mb-1">{metrics?.pai.toFixed(2)}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1"><AlertTriangle className="w-3 h-3"/> PAI (Hotspot)</div>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-sm" style={{ background: "hsl(142 71% 45% / 0.1)", border: "1px solid hsl(142 71% 45% / 0.3)" }}>
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(142 71% 45%)" }} />
+                <span style={{ fontSize: "0.65rem", color: "hsl(142 71% 55%)", letterSpacing: "0.08em" }}>LIVE · HARARE METRO</span>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="col-span-2 bg-card/50 border-border">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg">30-Day Forecast</CardTitle>
-            <Select value={district} onValueChange={setDistrict}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select District" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Harare Central">Harare Central</SelectItem>
-                <SelectItem value="Mbare">Mbare</SelectItem>
-                <SelectItem value="Highfield">Highfield</SelectItem>
-                <SelectItem value="Borrowdale">Borrowdale</SelectItem>
-              </SelectContent>
-            </Select>
-          </CardHeader>
-          <CardContent className="h-[350px]">
-            {loadingForecast ? (
-               <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">Running simulation...</div>
-            ) : (
+            <div style={{ height: 260 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => new Date(val).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--popover-foreground))' }}
-                    labelFormatter={(val) => new Date(val).toLocaleDateString()}
-                  />
-                  <Area type="monotone" dataKey="upperBound" stroke="none" fill="hsl(var(--chart-4))" fillOpacity={0.1} />
-                  <Area type="monotone" dataKey="lowerBound" stroke="none" fill="hsl(var(--background))" fillOpacity={1} />
-                  <Line type="monotone" dataKey="predictedCount" stroke="hsl(var(--chart-4))" strokeWidth={2} dot={false} activeDot={{ r: 6 }} />
-                </ComposedChart>
+                <Treemap data={treemapData} dataKey="size" content={<CustomTreemapContent />} />
               </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card/50 border-border flex flex-col">
-          <CardHeader>
-            <CardTitle className="text-lg">Risk Zones Overlay</CardTitle>
-          </CardHeader>
-          <CardContent className="flex-1 p-0 relative min-h-[350px]">
-            <MapContainer 
-              center={[-17.8252, 31.0335]} 
-              zoom={11} 
-              style={{ height: '100%', width: '100%', borderRadius: '0 0 var(--radius) var(--radius)', zIndex: 0 }}
-            >
-              <TileLayer
-                url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-                attribution='&copy; <a href="https://carto.com/">CARTO</a>'
-              />
-              {riskZones?.map(zone => (
-                <Circle 
-                  key={zone.id}
-                  center={[zone.latitude, zone.longitude]} 
-                  radius={zone.riskScore * 500} 
-                  pathOptions={{ 
-                    color: zone.riskScore > 0.8 ? 'hsl(var(--destructive))' : zone.riskScore > 0.5 ? 'hsl(var(--chart-3))' : 'hsl(var(--chart-1))',
-                    fillOpacity: 0.3,
-                    weight: 1
-                  }}
-                >
-                  <Popup className="bg-popover text-popover-foreground">
-                    <div className="font-semibold">{zone.district}</div>
-                    <div className="text-xs">Type: {zone.crimeType}</div>
-                    <div className="text-xs text-muted-foreground">Predicted: {zone.predictedIncidents}</div>
-                  </Popup>
-                </Circle>
+            </div>
+            <div className="flex items-center gap-4 mt-3">
+              {LEGEND_DOTS.map((d) => (
+                <div key={d.label} className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full" style={{ background: d.color }} />
+                  <span style={{ fontSize: "0.65rem", color: "hsl(210 25% 55%)", letterSpacing: "0.06em" }}>{d.label}</span>
+                </div>
               ))}
-            </MapContainer>
-          </CardContent>
-        </Card>
+            </div>
+          </div>
+
+          <div className="cmd-card col-span-2 p-4">
+            <div className="mb-3">
+              <p className="section-label">Model comparison</p>
+              <p className="text-xs" style={{ color: "hsl(210 25% 55%)" }}>PRECISION / RECALL / F1</p>
+            </div>
+            <div style={{ height: 300 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart data={radarData}>
+                  <PolarGrid stroke="hsl(188 100% 42% / 0.15)" />
+                  <PolarAngleAxis dataKey="metric" tick={{ fill: "hsl(210 25% 55%)", fontSize: 10 }} />
+                  <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: "hsl(210 25% 40%)", fontSize: 8 }} />
+                  <Radar name="LSTM" dataKey="lstm" stroke="#06b6d4" fill="#06b6d4" fillOpacity={0.25} />
+                  <Radar name="KDE" dataKey="kde" stroke="#ef4444" fill="#ef4444" fillOpacity={0.1} strokeDasharray="4 2" />
+                  <Legend wrapperStyle={{ fontSize: 10, color: "hsl(210 25% 55%)" }} />
+                  <Tooltip contentStyle={{ background: "hsl(222 40% 8%)", border: "1px solid hsl(188 100% 42% / 0.2)", borderRadius: 2, color: "#e2e8f0", fontSize: 12 }} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom: Benchmark + Model Registry */}
+        <div className="grid grid-cols-5 gap-4">
+          <div className="cmd-card col-span-3 p-4">
+            <div className="mb-3">
+              <p className="section-label">Benchmark against KDE</p>
+              <p className="text-xs" style={{ color: "hsl(210 25% 55%)" }}>HIGHER IS BETTER</p>
+            </div>
+            <div style={{ height: 220 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={BENCHMARK_DATA} margin={{ top: 5, right: 5, left: -20, bottom: 20 }}>
+                  <CartesianGrid vertical={false} stroke="hsl(188 100% 42% / 0.08)" />
+                  <XAxis dataKey="model" tick={{ fill: "hsl(210 25% 55%)", fontSize: 9 }} axisLine={false} tickLine={false} angle={-15} textAnchor="end" />
+                  <YAxis tick={{ fill: "hsl(210 25% 55%)", fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
+                  <Tooltip contentStyle={{ background: "hsl(222 40% 8%)", border: "1px solid hsl(188 100% 42% / 0.2)", borderRadius: 2, color: "#e2e8f0", fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 10, color: "hsl(210 25% 55%)" }} />
+                  <Bar dataKey="precision" name="Precision" fill="#f59e0b" radius={[1, 1, 0, 0]} />
+                  <Bar dataKey="f1" name="F1" fill="#06b6d4" radius={[1, 1, 0, 0]} />
+                  <Bar dataKey="recall" name="Recall" fill="#ef4444" radius={[1, 1, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="cmd-card col-span-2 p-4">
+            <div className="mb-3">
+              <p className="section-label">Model registry</p>
+              <p className="text-xs" style={{ color: "hsl(210 25% 55%)" }}>VERSIONED ARTEFACTS</p>
+            </div>
+            <table className="w-full cmd-table">
+              <thead>
+                <tr>
+                  <th className="text-left">MODEL</th>
+                  <th className="text-left">VER</th>
+                  <th className="text-right">F1</th>
+                  <th className="text-right">PAI</th>
+                  <th className="text-right">STATUS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(registry ?? []).map((m) => (
+                  <tr key={m.name}>
+                    <td style={{ color: "#e2e8f0", fontSize: "0.8rem" }}>{m.name}</td>
+                    <td style={{ color: "hsl(210 25% 55%)", fontSize: "0.75rem", fontFamily: "monospace" }}>{m.version}</td>
+                    <td style={{ textAlign: "right", color: "#e2e8f0", fontSize: "0.8rem" }}>{m.f1Score.toFixed(2)}</td>
+                    <td style={{ textAlign: "right", color: "#e2e8f0", fontSize: "0.8rem" }}>{m.pai.toFixed(1)}</td>
+                    <td style={{ textAlign: "right" }}>
+                      <span className={m.status === "active" ? "badge-active" : m.status === "candidate" ? "badge-candidate" : "badge-suspended"}>
+                        {m.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   );
