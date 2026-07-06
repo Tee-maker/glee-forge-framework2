@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, Map, Brain, Crosshair, FileText, Shield } from "lucide-react";
+import { LayoutDashboard, Map, Brain, Crosshair, FileText, Shield, LogOut } from "lucide-react";
+import { useAuth } from "@/context/auth";
 
 const navItems = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -13,6 +14,7 @@ const navItems = [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
 
   return (
     <div className="flex h-screen overflow-hidden dark grid-bg" style={{ background: "hsl(222 47% 5%)", color: "hsl(210 40% 95%)" }}>
@@ -54,14 +56,32 @@ export function Layout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Footer */}
-        <div className="px-4 py-3" style={{ borderTop: "1px solid hsl(188 100% 42% / 0.1)" }}>
-          <div className="flex items-center gap-1.5 mb-0.5">
-            <div className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(142 71% 45%)" }} />
-            <span style={{ fontSize: "0.65rem", color: "hsl(142 71% 55%)", letterSpacing: "0.05em" }}>LSTM v2.6</span>
+        {/* User + logout */}
+        {user && (
+          <div className="px-4 py-3" style={{ borderTop: "1px solid hsl(188 100% 42% / 0.1)" }}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs font-medium truncate" style={{ color: "#e2e8f0" }}>{user.name}</div>
+                <div style={{ fontSize: "0.65rem", color: "hsl(210 25% 45%)" }}>{user.role}</div>
+                <div style={{ fontSize: "0.6rem", color: "hsl(210 25% 35%)", fontFamily: "monospace" }}>{user.id}</div>
+              </div>
+              <button
+                onClick={logout}
+                title="Sign out"
+                style={{ background: "none", border: "none", cursor: "pointer", color: "hsl(210 25% 40%)", padding: "2px", marginTop: "1px", flexShrink: 0 }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "hsl(0 84% 60%)")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "hsl(210 25% 40%)")}
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5 mt-2">
+              <div className="w-1.5 h-1.5 rounded-full" style={{ background: "hsl(142 71% 45%)" }} />
+              <span style={{ fontSize: "0.65rem", color: "hsl(142 71% 55%)", letterSpacing: "0.05em" }}>LSTM v2.6</span>
+              <span style={{ fontSize: "0.6rem", color: "hsl(210 25% 35%)", marginLeft: "2px" }}>06:00 UTC</span>
+            </div>
           </div>
-          <p style={{ fontSize: "0.6rem", color: "hsl(210 25% 40%)", paddingLeft: "14px" }}>refreshed 06:00 UTC</p>
-        </div>
+        )}
       </div>
 
       {/* Main */}

@@ -1,16 +1,17 @@
-import React from "react";
+import React, { useState, useCallback } from "react";
 import {
   useGetProvinceOverview,
   useGetWeeklyTrend,
   useGetCrimesByDistrict,
   useGetPatrolRecommendations,
-  useGetModelRegistry,
 } from "@workspace/api-client-react";
 import {
   Treemap, LineChart, Line, BarChart, Bar, XAxis, YAxis,
   Tooltip, ResponsiveContainer, Cell, CartesianGrid, Legend
 } from "recharts";
-import { Download, Activity } from "lucide-react";
+import { Download, Radio } from "lucide-react";
+import { useAlertFeed, type Alert } from "@/hooks/use-alert-feed";
+import { useToast } from "@/hooks/use-toast";
 
 const DISTRICT_COLORS: Record<string, string> = {
   "Mbare":          "#c2410c",
@@ -72,12 +73,28 @@ const CustomTreemapContent = (props: any) => {
 };
 
 export default function OverviewPage() {
+  const { toast } = useToast();
+  const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
+
   const { data: overview } = useGetProvinceOverview();
   const { data: weekly } = useGetWeeklyTrend();
   const { data: districts } = useGetCrimesByDistrict();
   const { data: patrols } = useGetPatrolRecommendations();
 
   const treemapData = (districts ?? []).map((d) => ({ name: d.district, size: d.count }));
+
+  const handleNewAlerts = useCallback((alerts: Alert[]) => {
+    setRecentAlerts((prev) => [...alerts, ...prev].slice(0, 8));
+    for (const a of alerts.slice(0, 3)) {
+      toast({
+        title: `CRITICAL · ${a.district}`,
+        description: `${a.crimeType.replace(/_/g, " ")} incident detected`,
+        duration: 7000,
+      });
+    }
+  }, [toast]);
+
+  useAlertFeed(handleNewAlerts);
 
   return (
     <div className="flex-1 overflow-auto grid-bg" style={{ background: "hsl(222 47% 5%)" }}>
@@ -94,6 +111,27 @@ export default function OverviewPage() {
           </button>
         </div>
       </div>
+
+      {/* Live alert ticker */}
+      {recentAlerts.length > 0 && (
+        <div
+          className="px-6 py-2 flex items-center gap-3"
+          style={{ background: "hsl(0 84% 45% / 0.08)", borderBottom: "1px solid hsl(0 84% 45% / 0.2)" }}
+        >
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Radio className="w-3 h-3" style={{ color: "hsl(0 84% 60%)" }} />
+            <span style={{ fontSize: "0.65rem", color: "hsl(0 84% 60%)", letterSpacing: "0.1em", fontWeight: 600 }}>LIVE ALERTS</span>
+          </div>
+          <div className="flex items-center gap-4 overflow-hidden">
+            {recentAlerts.map((a) => (
+              <span key={a.id} className="shrink-0 flex items-center gap-1.5" style={{ fontSize: "0.72rem", color: "#e2e8f0" }}>
+                <span className="badge-critical" style={{ fontSize: "0.6rem" }}>CRITICAL</span>
+                {a.district} · {a.crimeType.replace(/_/g, " ")}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="p-6 space-y-5">
         {/* KPI Row */}
@@ -121,7 +159,6 @@ export default function OverviewPage() {
 
         {/* Middle row: Treemap + Model perf */}
         <div className="grid grid-cols-5 gap-4">
-          {/* Predicted risk surface */}
           <div className="cmd-card col-span-3 p-4">
             <div className="flex items-center justify-between mb-3">
               <div>
@@ -140,7 +177,6 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          {/* Model performance */}
           <div className="cmd-card col-span-2 p-4">
             <div className="mb-3">
               <p className="section-label">Model performance</p>
@@ -164,7 +200,6 @@ export default function OverviewPage() {
 
         {/* Bottom row: Weekly trend + Patrols */}
         <div className="grid grid-cols-5 gap-4">
-          {/* Weekly trend */}
           <div className="cmd-card col-span-3 p-4">
             <div className="mb-3">
               <p className="section-label">Weekly incident trend</p>
@@ -187,7 +222,6 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          {/* Top patrol recommendations */}
           <div className="cmd-card col-span-2 p-4 flex flex-col">
             <div className="mb-3">
               <p className="section-label">Top patrol recommendations</p>
